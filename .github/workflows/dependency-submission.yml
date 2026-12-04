@@ -38,7 +38,8 @@ jobs:
     - name: Generate aggregator pom.xml
       # A Maven reactor over the module poms, so a single submission gets one
       # manifest per module (modules/<name>/pom.xml). Not a lein pom of the root
-      # project.clj, which only describes the dev setup.
+      # project.clj, which only describes the dev setup. The aggregator itself
+      # shows up as an extra, empty `pom.xml` manifest in the dependency graph.
       run: |
         {
           echo '<project xmlns="http://maven.apache.org/POM/4.0.0">'
