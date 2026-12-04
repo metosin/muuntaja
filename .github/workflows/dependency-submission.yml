@@ -1,0 +1,59 @@
+name: dependency-submission
+
+# GitHub's dependency graph doesn't understand project.clj, so generate a
+# pom.xml for each module and submit the resolved Maven dependency trees. This
+# lets Dependabot alerts cover the runtime dependencies of every module
+# (Jackson via jsonista, transit, cheshire, charred, clj-yaml, msgpack, ...).
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  submit:
+    name: Submit dependencies
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup Java
+      uses: actions/setup-java@v6
+      with:
+        distribution: zulu
+        java-version: 21
+    - name: Setup Clojure
+      uses: DeLaGuardo/setup-clojure@13.7.0
+      with:
+        # 2.13.x tags on the GitHub mirror have a stale bin/lein (2.12.1-SNAPSHOT)
+        lein: 2.12.0
+    - name: Generate module pom.xml files
+      # Without the dev profile (modules inherit it from the root project.clj),
+      # so only the deps library users get are submitted
+      run: ./scripts/lein-modules with-profile -user,-dev pom
+    - name: Generate aggregator pom.xml
+      # A Maven reactor over the module poms, so a single submission gets one
+      # manifest per module (modules/<name>/pom.xml). Not a lein pom of the root
+      # project.clj, which only describes the dev setup.
+      run: |
+        {
+          echo '<project xmlns="http://maven.apache.org/POM/4.0.0">'
+          echo '  <modelVersion>4.0.0</modelVersion>'
+          echo '  <groupId>metosin</groupId>'
+          echo '  <artifactId>muuntaja-modules</artifactId>'
+          echo '  <version>0</version>'
+          echo '  <packaging>pom</packaging>'
+          echo '  <modules>'
+          for pom in modules/*/pom.xml; do
+            echo "    <module>$(dirname "$pom")</module>"
+          done
+          echo '  </modules>'
+          echo '</project>'
+        } > pom.xml
+        cat pom.xml
+    - name: Submit dependency snapshot
+      uses: advanced-security/maven-dependency-submission-action@v6.0.1
