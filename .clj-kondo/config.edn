@@ -1,0 +1,3 @@
+{:linters
+ {;; `if` without else is idiomatic in this codebase (loiste turns it off too, as `:if`)
+  :missing-else-branch {:level :off}}}

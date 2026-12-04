@@ -142,7 +142,7 @@
     ; 49ns + charset, memoized
     ; 104ns Records
     (title "Content-type: JSON")
-    (assert (= (m/->FormatAndCharset "application/json" "utf-8")
+    (assert (= (m/->FormatAndCharset "application/json" "utf-8" "application/json")
                (m/request-format m +json-request+)))
     (cc/quick-bench (m/response-format m +json-request+))
 
@@ -152,7 +152,7 @@
     ; 43ns + charset, memoized
     ; 115ns Records
     (title "Content-type: TRANSIT")
-    (assert (= (m/->FormatAndCharset "application/transit+json" "utf-8")
+    (assert (= (m/->FormatAndCharset "application/transit+json" "utf-8" "application/transit+json")
                (m/request-format m +transit-json-request+)))
     (cc/quick-bench (m/response-format m +transit-json-request+))))
 
@@ -165,7 +165,7 @@
     ; 94ns + charset, memoized
     ; 109ns Records
     (title "Accept: TRANSIT")
-    (assert (= (m/->FormatAndCharset "application/transit+json" "utf-8")
+    (assert (= (m/->FormatAndCharset "application/transit+json" "utf-8" "application/transit+json")
                (m/response-format m +transit-json-request+)))
     (cc/quick-bench (m/response-format m +transit-json-request+))))
 
@@ -739,8 +739,7 @@
   (request-streams)
   (e2e-json-comparison-different-payloads)
   (e2e-transit-comparison-different-payloads)
-  (e2e-json-interceptor-comparison-different-payloads)
-  (all))
+  (e2e-json-interceptor-comparison-different-payloads))
 
 (comment
   (doseq [[type results] (read-string (slurp (format "perf/json-results%s.edn" (dec (next-number)))))

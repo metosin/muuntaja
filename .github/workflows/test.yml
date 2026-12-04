@@ -40,3 +40,18 @@ jobs:
         lein: 2.12.0
     - name: Run tests
       run: lein test
+
+  lint:
+    name: clj-kondo
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup clj-kondo
+      uses: DeLaGuardo/setup-clojure@13.7.0
+      with:
+        clj-kondo: 2026.10.26
+    - name: Lint
+      # Errors only for now: warnings are a backlog (see `clj-kondo --lint` output)
+      run: clj-kondo --lint modules/*/src test --fail-level error
