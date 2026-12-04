@@ -8,3 +8,4 @@ target
 .lein-repl-history
 .nrepl-port
 \#*\#
+.clj-kondo/.cache
