@@ -141,7 +141,8 @@
 (defn- find-content-type-header
   "Returns the Content-Type header map entry of the response, or nil.
   Header names are case-insensitive, so after the common \"Content-Type\",
-  looks for any casing (e.g. \"content-type\")."
+  looks for any casing (e.g. \"content-type\"). Returns the entry (like
+  `find`), so a header with a nil value counts as present."
   [response]
   (let [headers (:headers response)]
     (or (find headers "Content-Type")
@@ -447,8 +448,8 @@
                                           (catch Exception e
                                             (fail-on-request-decode-exception m e req-fc res-fc request))))))
              -encode-response? (fn [request response]
-                                 (and (or (not (find-content-type-header response))
-                                          (:muuntaja/encode response))
+                                 (and (or (:muuntaja/encode response)
+                                          (not (find-content-type-header response)))
                                       (encode-response-body? request response)))
              -resolve-response-charset (fn [_ request]
                                          (or (if-let [ct (some-> request :muuntaja/response :charset)]
@@ -465,7 +466,7 @@
                                 (as-> response $
                                       (dissoc $ :muuntaja/content-type)
                                       (update $ :body encoder charset)
-                                      (if-not (get-content-type-header $)
+                                      (if-not (and (:muuntaja/encode $) (get-content-type-header $))
                                         (set-content-type $ (content-type format charset))
                                         $)))]
          ^{:type ::muuntaja}

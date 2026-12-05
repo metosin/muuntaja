@@ -502,7 +502,7 @@
     (testing "response with a Content-Type header is not encoded, regardless of the header name case, #99"
       (doseq [header ["Content-Type" "content-type" "CONTENT-TYPE"]]
         (testing header
-          (let [response {:status 200, :headers {header "text/plain"}, :body {:kikka 42}}]
+          (let [response {:status 200, :headers {"X-Kikka" "kukka", header "text/plain", "X-Kukka" "kikka"}, :body {:kikka 42}}]
             (is (= response (encode response)))))))
 
     (testing "response without a Content-Type header is encoded"

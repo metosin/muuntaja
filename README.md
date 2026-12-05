@@ -276,6 +276,7 @@ be used in the response pipeline.
 ### Response
 
 * `:muuntaja/encode`, if set to truthy value, the response body will be encoded regardles of the type (primitives!)
+* If the response already has a `Content-Type` header (in any case, e.g. `content-type`), the body is not encoded, unless `:muuntaja/encode` is set.
 * `:muuntaja/content-type`, handlers can use this to override the negotiated content-type for response encoding, e.g. setting it to `application/edn` will cause the response to be formatted in JSON.
 
 ## Options
