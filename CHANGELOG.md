@@ -2,6 +2,16 @@
 
 **[compare](https://github.com/metosin/muuntaja/compare/0.6.12...master)**
 
+* Update deps:
+
+```
+[metosin/jsonista "1.0.2"] is available but we use "1.0.1"
+[com.cognitect/transit-clj "1.2.372"] is available but we use "1.1.363"
+[com.cnuernber/charred "1.044"] is available but we use "1.042"
+[cheshire "6.2.1"] is available but we use "6.2.0"
+[clj-commons/clj-yaml "1.0.30"] is available but we use "1.0.29"
+```
+
 ## 0.6.12 (2026-08-31)
 
 * Drop support for Java 8 (Java 11 required now)
