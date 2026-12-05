@@ -6,6 +6,9 @@
   - Fix request charset parsing when Content-Type has other parameters: `multipart/form-data; charset=ISO-8859-1; boundary=…` threw "Can't negotiate on request charset" and `…; boundary=…; charset=ISO-8859-1` ignored the charset, thanks to [Zzull](https://github.com/Zzull) [#147](https://github.com/metosin/muuntaja/pull/147)
   - Content-Type charset can be quoted (`charset="utf-8"`), an empty charset uses the default charset, and whitespace around the media type is trimmed
   - `muuntaja-msgpack`: the encoder now passes its options (`:opts` and `:encoder-opts`, e.g. `{:compatibility-mode true}`) to clojure-msgpack; they were ignored before
+  - Response `Content-Type` header is now looked up case-insensitively [#99](https://github.com/metosin/muuntaja/issues/99)
+    - A response with e.g. a `"content-type"` header is no longer encoded, like one with `"Content-Type"`. Previously its body was encoded and a second `"Content-Type"` header was added. Set `:muuntaja/encode true` on the response to keep encoding it.
+    - `decode-response-body` also reads e.g. a `"content-type"` header.
 * Document how to enable Jackson features for JSON, [#95](https://github.com/metosin/muuntaja/issues/95)
   ([Configuration](doc/Configuration.md#enabling-jackson-features))
 * Update deps:

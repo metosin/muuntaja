@@ -494,3 +494,42 @@
           "application/msgpack"
           "application/transit+json"
           "application/transit+msgpack")))))
+
+(deftest content-type-header-case-test
+  (let [request (m/negotiate-request-response m {:headers {"accept" "application/json"}})
+        encode (fn [response] (m/format-response m request response))]
+
+    (testing "response with a Content-Type header is not encoded, regardless of the header name case, #99"
+      (doseq [header ["Content-Type" "content-type" "CONTENT-TYPE"]]
+        (testing header
+          (let [response {:status 200, :headers {"X-Kikka" "kukka", header "text/plain", "X-Kukka" "kikka"}, :body {:kikka 42}}]
+            (is (= response (encode response)))))))
+
+    (testing "response without a Content-Type header is encoded"
+      (let [response (encode {:status 200, :headers {"X-Kikka" "kukka"}, :body {:kikka 42}})]
+        (is (= "application/json; charset=utf-8" (get-in response [:headers "Content-Type"])))
+        (is (= "{\"kikka\":42}" (slurp (:body response))))))
+
+    (testing "with :muuntaja/encode, an existing Content-Type header is kept, regardless of the header name case"
+      (doseq [header ["Content-Type" "content-type"]]
+        (testing header
+          (let [response (encode {:status 200
+                                  :muuntaja/encode true
+                                  :headers {header "application/vnd.kikka+json"}
+                                  :body {:kikka 42}})]
+            (is (= {header "application/vnd.kikka+json"} (:headers response)))
+            (is (= "{\"kikka\":42}" (slurp (:body response))))))))
+
+    (testing "decode-response-body reads the Content-Type header regardless of the header name case"
+      (doseq [header ["Content-Type" "content-type" "CONTENT-TYPE"]]
+        (testing header
+          (is (= {:kikka 42}
+                 (m/decode-response-body m {:headers {header "application/json"}
+                                            :body (m/encode m "application/json" {:kikka 42})}))))))
+
+    (testing "decode failure reports the Content-Type header regardless of the header name case"
+      (is (thrown-with-msg?
+            Exception
+            #"Unknown response Content-Type: application/kikka"
+            (m/decode-response-body m {:headers {"content-type" "application/kikka"}
+                                       :body "kikka"}))))))
