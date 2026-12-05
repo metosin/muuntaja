@@ -67,6 +67,54 @@ Easiest way is to add a `:encoder-opts` key to the format with the options map a
 Check [jsonista object-mapper docs](https://cljdoc.org/d/metosin/jsonista/CURRENT/api/jsonista.core#object-mapper)
 for available options.
 
+### Enabling Jackson features
+
+Parser and generator features (`JsonReadFeature`, `JsonWriteFeature`, or the
+older `JsonParser.Feature` / `JsonGenerator.Feature`) are set on a Jackson
+`JsonFactory`, which can be given with jsonista's `:factory` option. Other
+options, like the default `:decode-key-fn true`, still apply:
+
+```clj
+(import '(com.fasterxml.jackson.core JsonFactory)
+        '(com.fasterxml.jackson.core.json JsonReadFeature))
+
+(def m
+  (muuntaja/create
+    (assoc-in
+      muuntaja/default-options
+      [:formats "application/json" :decoder-opts]
+      {:factory (-> (JsonFactory/builder)
+                    (.enable JsonReadFeature/ALLOW_UNESCAPED_CONTROL_CHARS)
+                    (.build))})))
+
+(muuntaja/decode m "application/json" "{\"kikka\":\"a\tb\"}")
+;; {:kikka "a\tb"}
+```
+
+Mapper features (`DeserializationFeature`, `SerializationFeature`,
+`MapperFeature`) are set on the `ObjectMapper`. Build one with
+`jsonista.core/object-mapper` and pass it as `:mapper`. **Muuntaja uses a
+`:mapper` as-is and ignores all other options**, so give the mapper the
+options you need, e.g. `:decode-key-fn true` to keep keyword keys:
+
+```clj
+(require '[jsonista.core :as j])
+(import '(com.fasterxml.jackson.databind DeserializationFeature))
+
+(def m
+  (muuntaja/create
+    (assoc-in
+      muuntaja/default-options
+      [:formats "application/json" :decoder-opts]
+      {:mapper (doto (j/object-mapper {:decode-key-fn true})
+                 (.enable DeserializationFeature/FAIL_ON_TRAILING_TOKENS))})))
+
+(muuntaja/decode m "application/json" "{\"kikka\":1} 2")
+;; throws, trailing token
+```
+
+For encoding features, set `:encoder-opts` the same way.
+
 ### Setting Transit writers and readers
 
 ```clj
