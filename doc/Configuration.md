@@ -70,7 +70,7 @@ for available options.
 ### Enabling Jackson features
 
 Parser and generator features (`JsonReadFeature`, `JsonWriteFeature`, or the
-older `JsonParser.Feature` / `JsonGenerator.Feature`) are set on a Jackson
+older `JsonParser.Feature` / `JsonGenerator.Feature`) can be set on a Jackson
 `JsonFactory`, which can be given with jsonista's `:factory` option. Other
 options, like the default `:decode-key-fn true`, still apply:
 
@@ -113,7 +113,8 @@ options you need, e.g. `:decode-key-fn true` to keep keyword keys:
 ;; throws, trailing token
 ```
 
-For encoding features, set `:encoder-opts` the same way.
+For encoding features, set `:encoder-opts` the same way. `:opts` sets the
+options for both the decoder and the encoder.
 
 ### Setting Transit writers and readers
 
