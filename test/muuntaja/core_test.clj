@@ -14,7 +14,10 @@
             [muuntaja.util :as util])
   (:import (java.nio.charset Charset)
            (java.io FileInputStream)
-           (java.nio.file Files)))
+           (java.nio.file Files)
+           (com.fasterxml.jackson.core JsonFactory)
+           (com.fasterxml.jackson.core.json JsonReadFeature)
+           (com.fasterxml.jackson.databind DeserializationFeature)))
 
 ;;; Charset overriding doesn't work on newer JVMs
 #_(defn set-jvm-default-charset! [charset]
@@ -405,6 +408,33 @@
                   (assoc-in
                     [:formats "application/json" :decoder-opts]
                     {:key-fn false}))))))))
+
+;; https://github.com/metosin/muuntaja/issues/95
+(deftest json-jackson-features
+  (let [json "{\"kikka\":\"a\tb\"}"]
+    (testing "raw control chars in strings fail by default"
+      (is (thrown? Exception (m/decode (m/create) "application/json" json))))
+
+    (testing "parser features via :factory, other options still applied"
+      (let [factory (-> (JsonFactory/builder)
+                        (.enable JsonReadFeature/ALLOW_UNESCAPED_CONTROL_CHARS)
+                        (.build))
+            m (m/create
+                (assoc-in
+                  m/default-options
+                  [:formats "application/json" :decoder-opts]
+                  {:factory factory}))]
+        (is (= {:kikka "a\tb"} (m/decode m "application/json" json)))))
+
+    (testing "mapper features via :mapper"
+      (let [m (m/create
+                (assoc-in
+                  m/default-options
+                  [:formats "application/json" :decoder-opts]
+                  {:mapper (doto (j/object-mapper {:decode-key-fn true})
+                             (.enable DeserializationFeature/FAIL_ON_TRAILING_TOKENS))}))]
+        (is (= {:kikka 1} (m/decode m "application/json" "{\"kikka\":1}")))
+        (is (thrown? Exception (m/decode m "application/json" "{\"kikka\":1} 2")))))))
 
 (deftest slurp-test
   (let [file (io/file "dev-resources/json10b.json")
