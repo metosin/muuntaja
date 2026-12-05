@@ -30,19 +30,29 @@
 ;; Parse content-type
 ;;
 
-(defn- extract-charset [^String s]
-  (when (.startsWith s "charset=")
-    (let [i (.indexOf s ";")
-          charset (if (neg? i)
-                    (subs s 8)
-                    (subs s 8 i))]
-      (.trim charset))))
+(defn- unquote-value [^String s]
+  (if (and (> (.length s) 1) (.startsWith s "\"") (.endsWith s "\""))
+    (.substring s 1 (dec (.length s)))
+    s))
+
+(defn- extract-charset
+  "Returns the charset parameter from a lower-cased parameter string,
+  e.g. \"boundary=x; charset=utf-8\". Parameters can be in any order and
+  the value can be quoted. Empty charset is treated as missing."
+  [^String s]
+  (some (fn [^String param]
+          (let [param (.trim param)]
+            (when (.startsWith param "charset=")
+              (let [charset (.trim (unquote-value (.trim (subs param 8))))]
+                (when-not (.isEmpty charset)
+                  charset)))))
+        (str/split s #";")))
 
 (defn parse-content-type [^String s]
   (let [i (.indexOf s ";")]
     (if (neg? i)
-      [s nil]
-      [(.substring s 0 i) (extract-charset (.toLowerCase (.trim (.substring s (inc i)))))])))
+      [(.trim s) nil]
+      [(.trim (.substring s 0 i)) (extract-charset (.toLowerCase (.substring s (inc i))))])))
 
 ;;
 ;; Parse accept (ported from ring-middleware-format and liberator)
