@@ -7,8 +7,8 @@
   your dependencies) by default. Request bodies come from clients, and some
   readers can run code (e.g. Datomic's `#db/fn`). Only the tagged literals
   built into `clojure.edn` (`#inst`, `#uuid`) are read by default. To keep the
-  old behaviour, enable readers explicitly, preferably only the ones you need:
-  [#149](https://github.com/metosin/muuntaja/issues/149)
+  old behaviour, enable readers explicitly, preferably only the ones you need.
+  [#149](https://github.com/metosin/muuntaja/issues/149) For example:
 
 ```clj
 (m/create
