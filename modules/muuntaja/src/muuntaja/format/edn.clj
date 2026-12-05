@@ -4,8 +4,15 @@
             [muuntaja.format.core :as core])
   (:import (java.io InputStreamReader PushbackReader InputStream OutputStream)))
 
-(defn decoder [options]
-  (let [options (merge {:readers *data-readers*} options)]
+(defn decoder
+  "EDN decoder. `options` are passed to `clojure.edn/read`.
+
+  Only the tagged literals built into `clojure.edn` (`#inst`, `#uuid`) are
+  enabled by default. Data readers from the classpath (`*data-readers*`) are
+  not: request bodies come from untrusted clients and some readers can run
+  code. Enable the readers you need explicitly with `:readers`."
+  [options]
+  (let [options (or options {})]
     (reify
       core/Decode
       (decode [_ data charset]

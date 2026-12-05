@@ -145,6 +145,11 @@ Explicit Muuntaja instance with custom EDN decoder options:
 ; => {:value 42}
 ```
 
+By default the EDN decoder reads only the tagged literals built into
+`clojure.edn` (`#inst`, `#uuid`). Data readers from the classpath
+(`*data-readers*`) are not enabled, since some of them can run code from the
+request body. Enable the readers you need with `:readers`.
+
 Explicit Muuntaja instance with custom date formatter:
 
 ```clj
