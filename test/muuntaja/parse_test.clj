@@ -15,7 +15,38 @@
     ["text/html" "utf-16"]
 
     "application/edn;CharSet=UTF-32"
-    ["application/edn" "utf-32"])
+    ["application/edn" "utf-32"]
+
+    "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_d11ef1ff-28bc-48f2-9d51-b9aece7cd31d"
+    ["multipart/form-data" "iso-8859-1"]
+
+    ;; parameters can be in any order
+    "multipart/form-data; boundary=x; charset=UTF-8"
+    ["multipart/form-data" "utf-8"]
+
+    "text/plain;format=flowed;charset=iso-8859-1;delsp=yes"
+    ["text/plain" "iso-8859-1"]
+
+    "multipart/form-data; boundary=x"
+    ["multipart/form-data" nil]
+
+    ;; quoted value
+    "application/json; charset=\"UTF-8\""
+    ["application/json" "utf-8"]
+
+    ;; empty value is treated as missing
+    "application/json; charset="
+    ["application/json" nil]
+
+    "application/json; charset=\"\"; boundary=x"
+    ["application/json" nil]
+
+    ;; whitespace around the media type
+    "application/edn ; charset=utf-8"
+    ["application/edn" "utf-8"]
+
+    " application/json "
+    ["application/json" nil])
 
   (are [s r]
     (= r (parse/parse-accept-charset s))

@@ -2,6 +2,9 @@
 
 **[compare](https://github.com/metosin/muuntaja/compare/0.6.12...master)**
 
+* Fixes
+  - Fix request charset parsing when Content-Type has other parameters: `multipart/form-data; charset=ISO-8859-1; boundary=…` threw "Can't negotiate on request charset" and `…; boundary=…; charset=ISO-8859-1` ignored the charset, thanks to [Zzull](https://github.com/Zzull) [#147](https://github.com/metosin/muuntaja/pull/147)
+  - Content-Type charset can be quoted (`charset="utf-8"`), an empty charset uses the default charset, and whitespace around the media type is trimmed
 * Update deps:
 
 ```

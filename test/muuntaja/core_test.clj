@@ -324,6 +324,39 @@
           "application/transit+json"
           "application/transit+msgpack")))))
 
+(deftest request-charset-negotiation-test
+  (let [m (m/create)
+        negotiate (fn [content-type]
+                    (-> (m/negotiate-request-response m {:headers {"content-type" content-type}})
+                        (m/get-request-format-and-charset)
+                        (select-keys [:format :charset])))]
+    (are [content-type expected]
+      (= expected (negotiate content-type))
+
+      ;; charset before and after other parameters
+      "application/json; charset=ISO-8859-1; boundary=x"
+      {:format "application/json", :charset "iso-8859-1"}
+
+      "application/json; boundary=x; charset=ISO-8859-1"
+      {:format "application/json", :charset "iso-8859-1"}
+
+      ;; quoted charset
+      "application/json; charset=\"UTF-16\""
+      {:format "application/json", :charset "utf-16"}
+
+      ;; empty charset falls back to the default
+      "application/json; charset="
+      {:format "application/json", :charset "utf-8"}
+
+      ;; content-type not handled by muuntaja
+      "multipart/form-data; charset=ISO-8859-1; boundary=x"
+      {:format nil, :charset "iso-8859-1"})
+
+    (testing "unknown charset still fails"
+      (is (thrown-with-msg?
+            Exception #"Can't negotiate on request charset"
+            (negotiate "application/json; boundary=x; charset=kikka"))))))
+
 (deftest form-data
   (testing "basic form encoding"
     (let [data {:kikka 42, :childs ['not "so" "nested"]}
