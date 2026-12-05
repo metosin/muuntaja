@@ -436,6 +436,27 @@
         (is (= {:kikka 1} (m/decode m "application/json" "{\"kikka\":1}")))
         (is (thrown? Exception (m/decode m "application/json" "{\"kikka\":1} 2")))))))
 
+(deftest msgpack-encoder-options
+  ;; 40 chars: str8 (0xd9) by default, raw16 (0xda) in compatibility mode
+  (let [data {:kikka (apply str (repeat 40 "x"))}
+        encode (fn [return opts]
+                 (let [m (m/create
+                           (-> m/default-options
+                               (assoc :return return)
+                               (m/install msgpack-format/format)
+                               (assoc-in [:formats "application/msgpack" :encoder-opts] opts)))]
+                   (with-open [in (protocols/into-input-stream
+                                    (m/encode m "application/msgpack" data))]
+                     (.readAllBytes in))))
+        ;; fixmap(1), fixstr "kikka" (6 bytes), then the value's header
+        str-header (fn [^bytes bs] (bit-and 0xff (aget bs 7)))]
+    (doseq [return [:input-stream :bytes :output-stream]]
+      (testing (str "with :return " return)
+        (testing "default"
+          (is (= 0xd9 (str-header (encode return nil)))))
+        (testing ":compatibility-mode is passed to clojure-msgpack"
+          (is (= 0xda (str-header (encode return {:compatibility-mode true})))))))))
+
 (deftest slurp-test
   (let [file (io/file "dev-resources/json10b.json")
         expected (slurp file)]
