@@ -460,7 +460,7 @@
 (deftest msgpack-timestamp-test
   (let [encode (fn [data]
                  (with-open [in (m/encode m "application/msgpack" data)]
-                   (vec (map #(bit-and 0xff %) (.readAllBytes in)))))
+                   (mapv #(bit-and 0xff %) (.readAllBytes in))))
         decode (fn [bytes]
                  (m/decode m "application/msgpack" (byte-array (map unchecked-byte bytes))))]
 
@@ -482,7 +482,10 @@
       (testing "timestamp 64: fixext 8, nanoseconds in the upper 30 bits"
         ;; 1 ms = 1000000 ns, (1000000 << 34) | 1
         (is (= [0xd7 0xff 0x00 0x3d 0x09 0x00 0x00 0x00 0x00 0x01]
-               (encode (java.util.Date. 1001)))))
+               (encode (java.util.Date. 1001))))
+        (testing "with zero nanoseconds and seconds over 32 bits"
+          (is (= [0xd7 0xff 0x00 0x00 0x00 0x01 0x00 0x00 0x00 0x00]
+                 (encode #inst "2106-02-07T06:28:16.000-00:00")))))
       (testing "timestamp 96: ext 8 with 12 bytes, for negative seconds"
         ;; -1 ms = 999000000 ns, -1 s
         (is (= [0xc7 0x0c 0xff
