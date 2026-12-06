@@ -26,6 +26,10 @@
     - A response with e.g. a `"content-type"` header is no longer encoded, like one with `"Content-Type"`. Previously its body was encoded and a second `"Content-Type"` header was added. Set `:muuntaja/encode true` on the response to keep encoding it.
     - `decode-response-body` also reads e.g. a `"content-type"` header.
     - A `Content-Type` header with a `nil` value counts as missing, so the response is encoded and the header set. Previously the body was left unencoded.
+* Support for HTTP clients, [#101](https://github.com/metosin/muuntaja/issues/101)
+  ([With HTTP clients](doc/With-HTTP-clients.md))
+  - New `m/format-client-request`: encodes the request `:body` (as a byte array) and sets the `content-type` (with charset) and `accept` headers for clj-http, hato, http-kit, babashka/http-client etc.
+  - **Behaviour change:** `decode-response-body` returns `nil` for a response without a Content-Type whose body is `nil` or empty (e.g. a 204 response). It used to throw "No Content-Type found", as it still does when there is a body.
 * Document how to enable Jackson features for JSON, [#95](https://github.com/metosin/muuntaja/issues/95)
   ([Configuration](doc/Configuration.md#enabling-jackson-features))
 * Update deps:
