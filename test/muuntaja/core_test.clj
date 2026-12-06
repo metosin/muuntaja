@@ -684,6 +684,17 @@
                        {})
                      [:headers "accept"]))))
 
+    (testing "no accept header if the instance decodes nothing"
+      (let [m (m/create (-> m/default-options
+                            (m/select-formats ["application/json"])
+                            (update-in [:formats "application/json"] dissoc :decoder)))]
+        (is (= {"content-type" "application/json; charset=utf-8"}
+               (:headers (m/format-client-request m {:body {:kikka 42}}))))))
+
+    (testing "the encoder is needed only for a body"
+      (is (= {:headers {"accept" accept}}
+             (m/format-client-request m {} "application/kikka"))))
+
     (testing "unknown format throws"
       (is (thrown-with-msg?
             Exception

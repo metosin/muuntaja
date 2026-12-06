@@ -590,7 +590,11 @@
 (defn decode-response-body
   "Decode response :body using the format defined by \"Content-Type\" header.
   Returns Clojure Data or throws. Returns nil if the response has no
-  Content-Type and its body is nil or empty (e.g. a 204 response)."
+  Content-Type and its body is nil or empty (e.g. a 204 response).
+
+  Without a Content-Type, a body InputStream is read to see if it is empty.
+  If the stream doesn't support mark/reset, it has lost its first byte when
+  this throws: use the body in the `ex-data` :response instead."
   ([response]
    (-decode-response-body instance response))
   ([m response]
@@ -604,8 +608,9 @@
   (let [default (default-format m)
         decodes (decodes m)
         others (->> m (options) :formats (map first) (filter decodes) (remove #{default}))]
-    (str/join ", " (concat (if (decodes default) [default])
-                           (map #(str % ";q=0.9") others)))))
+    (not-empty
+      (str/join ", " (concat (if (decodes default) [default])
+                             (map #(str % ";q=0.9") others))))))
 
 (defn- remove-header [headers ^String header-name]
   (reduce-kv
@@ -620,13 +625,13 @@
   "Prepares a request map for an HTTP client (clj-http, hato, http-kit,
   babashka/http-client etc.):
 
-  - encodes the :body into `format` (default: the default format) as a
-    byte array, and sets the \"content-type\" header (with charset),
-    replacing a Content-Type header in any case. A nil :body is not
-    encoded and gets no content-type.
+  - encodes the :body (Clojure data) into `format` (default: the default
+    format) as a byte array, and sets the \"content-type\" header (with
+    charset), replacing a Content-Type header with a string name in any
+    case. A nil :body is not encoded and gets no content-type.
   - sets the \"accept\" header to the formats the Muuntaja instance can
     decode, the default format first, unless the request has an Accept
-    header (in any case).
+    header with a string name in any case.
 
   Use `decode-response-body` to decode the response."
   ([request]
@@ -635,20 +640,22 @@
    (format-client-request m request (default-format m)))
   ([m request format]
    (let [charset (default-charset m)
-         encoder (or (encoder m format)
-                     (util/throw! m format "encoder not found for"))]
+         accept (if-not (get-header (:headers request) "accept")
+                  (accept-header m))]
      (cond-> request
        (some? (:body request))
        (-> (update :body (fn [body]
-                           (let [encoded (encoder body charset)]
+                           (let [encoder (or (encoder m format)
+                                             (util/throw! m format "encoder not found for"))
+                                 encoded (encoder body charset)]
                              (if (bytes? encoded)
                                encoded
                                (.readAllBytes ^InputStream (protocols/into-input-stream encoded))))))
            (update :headers remove-header "content-type")
            (assoc-in [:headers "content-type"] (content-type format charset)))
 
-       (not (get-header (:headers request) "accept"))
-       (assoc-in [:headers "accept"] (accept-header m))))))
+       accept
+       (assoc-in [:headers "accept"] accept)))))
 
 ;;
 ;; options

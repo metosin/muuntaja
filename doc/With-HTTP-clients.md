@@ -20,17 +20,21 @@ HTTP clients use:
 ;            "accept" "application/json, application/edn;q=0.9, application/transit+json;q=0.9, application/transit+msgpack;q=0.9"}}
 ```
 
-* The `:body` is encoded with the default format of the Muuntaja instance
-  (JSON), or with the format given as the last argument. It's always a byte
+* The `:body` is Clojure data. It's encoded with the default format of the
+  Muuntaja instance (JSON), or with the format given as the last argument. A
+  body that is already encoded (a string, bytes) would be encoded again, so
+  don't use `format-client-request` for those. The result is always a byte
   array, so the client knows its length and can send it again on a redirect.
 * `content-type` names the format and the charset. A Content-Type header
-  that the request already has, in any case, is replaced.
+  that the request already has (a string name, in any case) is replaced.
 * `accept` lists the formats that the Muuntaja instance can decode, the
-  default format first. An Accept header that the request already has, in
-  any case, is kept.
+  default format first. An Accept header that the request already has (a
+  string name, in any case) is kept.
 * A request without a `:body` (or with a `nil` one) gets only the `accept`
   header.
-* Other keys of the request are kept as they are.
+* Other keys of the request are kept as they are. Don't use the client's own
+  `:content-type` and `:accept` options (clj-http, hato) together with
+  `format-client-request`: they set the same headers.
 
 With your own Muuntaja instance and a format:
 
@@ -53,12 +57,17 @@ With your own Muuntaja instance and a format:
 * The format and charset come from the response `Content-Type` header, which
   is found in any case (`"Content-Type"`, `"content-type"`, ...).
 * If the response has no Content-Type and its body is `nil` or empty, for
-  example a `204 No Content`, it returns `nil`.
+  example a `204 No Content`, it returns `nil`. So does an error response
+  with no body: check the status first.
 * It throws (`ex-data` has `:type :muuntaja/decode`) if the body can't be
   decoded: an unknown Content-Type (an HTML error page from a proxy, a
   `text/plain` error), no Content-Type with a body, or a malformed body. Check
   the status of the response before decoding the body if the server may
   answer with something else than your formats.
+* Without a Content-Type, a body stream is read to see if it's empty. If the
+  stream doesn't support mark/reset (most client streams don't), it has
+  lost its first byte when `decode-response-body` throws: read the body from
+  the `:response` in the `ex-data` of the exception instead.
 
 Ask the client for the body as a stream or a byte array, not a string
 (often the client's default): binary formats such as
@@ -72,8 +81,6 @@ These examples post `{:kikka 42}` as JSON and decode the response.
 ### clj-http
 
 [clj-http](https://github.com/dakrone/clj-http) header maps ignore case.
-Don't use clj-http's `:content-type` and `:accept` options together with
-`format-client-request`: they set the same headers.
 
 ```clj
 (require '[clj-http.client :as http])
@@ -96,7 +103,8 @@ the response instead:
                                     :throw-exceptions false)))]
   (if (http/success? response)
     (m/decode-response-body response)
-    (throw (ex-info "request failed" {:status (:status response)}))))
+    (do (some-> ^java.io.Closeable (:body response) .close) ; frees the connection
+        (throw (ex-info "request failed" {:status (:status response)})))))
 ```
 
 ### hato
@@ -135,18 +143,24 @@ response header names in lower case.
 
 The [http-kit](https://github.com/http-kit/http-kit) client gives response
 header names as keywords (`:content-type`), which `decode-response-body`
-doesn't read. Turn them into strings first:
+doesn't read. Turn them into strings first. http-kit also doesn't throw:
+when the request fails, the response has an `:error` and no status.
 
 ```clj
 (require '[org.httpkit.client :as http])
 (require '[muuntaja.core :as m])
 
-(-> @(http/request (-> (m/format-client-request {:body {:kikka 42}})
-                       (assoc :url "http://localhost:3000/api"
-                              :method :post
-                              :as :stream)))
-    (update :headers update-keys name)
-    (m/decode-response-body))
+(let [{:keys [error status] :as response}
+      @(http/request (-> (m/format-client-request {:body {:kikka 42}})
+                         (assoc :url "http://localhost:3000/api"
+                                :method :post
+                                :as :stream)))]
+  (cond
+    error (throw error)
+    (<= 200 status 299) (-> response
+                            (update :headers update-keys name)
+                            (m/decode-response-body))
+    :else (throw (ex-info "request failed" {:status status}))))
 ; {:kikka 42}
 ```
 
