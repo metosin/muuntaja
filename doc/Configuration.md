@@ -266,6 +266,8 @@ See [[Creating new formats]].
 
 Currently, both `cheshire` & `clojure-msgpack` allow new type encoders to be defined via Clojure protocol extensions. Importing a namespace could bring new type mappings or override existings without a warning, potentially breaking things. Ordering of the imports should not matter!
 
+For example, `muuntaja.format.msgpack` extends clojure-msgpack to encode `java.util.Date` and `java.time.Instant` with the MessagePack timestamp extension type (-1), and to decode it as `java.util.Date`.
+
 TODO: Make all options explicit.
 
 * See: https://github.com/dakrone/cheshire/issues/7

@@ -457,6 +457,58 @@
         (testing ":compatibility-mode is passed to clojure-msgpack"
           (is (= 0xda (str-header (encode return {:compatibility-mode true})))))))))
 
+(deftest msgpack-timestamp-test
+  (let [encode (fn [data]
+                 (with-open [in (m/encode m "application/msgpack" data)]
+                   (vec (map #(bit-and 0xff %) (.readAllBytes in)))))
+        decode (fn [bytes]
+                 (m/decode m "application/msgpack" (byte-array (map unchecked-byte bytes))))]
+
+    (testing "java.util.Date round-trips"
+      (doseq [d [#inst "2008-05-10T00:00:00.000-00:00"
+                 #inst "2008-05-10T12:34:56.789-00:00"
+                 #inst "1969-12-31T23:59:59.999-00:00"
+                 #inst "1900-01-01T00:00:00.000-00:00"
+                 #inst "2600-01-01T00:00:00.001-00:00"]]
+        (is (= {:d d} (m/decode m "application/msgpack" (m/encode m "application/msgpack" {:d d}))))
+        (is (= [d] (m/decode m "application/msgpack" (m/encode m "application/msgpack" [d]))))))
+
+    (testing "encodes with the spec's timestamp extension type (-1), smallest form"
+      (testing "timestamp 32: fixext 4"
+        (is (= [0xd6 0xff 0 0 0 0]
+               (encode (java.util.Date. 0))))
+        (is (= [0xd6 0xff 0x48 0x24 0xe5 0x80]
+               (encode #inst "2008-05-10T00:00:00.000-00:00"))))
+      (testing "timestamp 64: fixext 8, nanoseconds in the upper 30 bits"
+        ;; 1 ms = 1000000 ns, (1000000 << 34) | 1
+        (is (= [0xd7 0xff 0x00 0x3d 0x09 0x00 0x00 0x00 0x00 0x01]
+               (encode (java.util.Date. 1001)))))
+      (testing "timestamp 96: ext 8 with 12 bytes, for negative seconds"
+        ;; -1 ms = 999000000 ns, -1 s
+        (is (= [0xc7 0x0c 0xff
+                0x3b 0x8b 0x87 0xc0
+                0xff 0xff 0xff 0xff 0xff 0xff 0xff 0xff]
+               (encode (java.util.Date. -1))))))
+
+    (testing "java.time.Instant is encoded with nanoseconds, decoded as java.util.Date"
+      (let [i (java.time.Instant/ofEpochSecond 1 123456789)]
+        (is (= [0xd7 0xff 0x1d 0x6f 0x34 0x54 0x00 0x00 0x00 0x01]
+               (encode i)))
+        (is (= (java.util.Date. 1123) (decode (encode i))))))
+
+    (testing "decodes all three timestamp forms"
+      (is (= (java.util.Date. 0) (decode [0xd6 0xff 0 0 0 0])))
+      (testing "seconds are unsigned in timestamp 32"
+        (is (= (java.util.Date. (* 1000 0xffffffff)) (decode [0xd6 0xff 0xff 0xff 0xff 0xff]))))
+      (is (= (java.util.Date. 1001) (decode [0xd7 0xff 0x00 0x3d 0x09 0x00 0x00 0x00 0x00 0x01])))
+      (testing "timestamp 96 with positive seconds"
+        (is (= (java.util.Date. 1001) (decode [0xc7 0x0c 0xff
+                                               0x00 0x0f 0x42 0x40
+                                               0 0 0 0 0 0 0 1])))))
+
+    (testing "invalid timestamp length is a decode error"
+      (is (thrown? Exception (decode [0xd5 0xff 0 0]))))))
+
 (deftest slurp-test
   (let [file (io/file "dev-resources/json10b.json")
         expected (slurp file)]
