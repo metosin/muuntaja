@@ -74,6 +74,20 @@ Like previous, but with custom Transit options and a standalone Muuntaja:
 ; {:ping #user.Ping{}}
 ```
 
+## With ring-defaults or `wrap-content-type`
+
+Muuntaja doesn't encode a response that already has a `Content-Type`. Ring's `wrap-content-type`
+(enabled by ring-defaults `wrap-defaults`) sets it to `application/octet-stream` when the URI has
+no known extension, so `wrap-format` must be inside it:
+
+```clj
+(-> handler
+    (mw/wrap-format)
+    (wrap-defaults api-defaults))
+```
+
+Or disable it with `(assoc-in api-defaults [:responses :content-types] false)`.
+
 ## Middleware Chain
 
 Muuntaja doesn't catch formatting exceptions itself, but throws them instead. If you want to format those also, you need to split the `wrap-format` into parts.
