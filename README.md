@@ -115,7 +115,7 @@ Automatic decoding of response body based on `Content-Type` header:
 ; {:kikka 42}
 ```
 
-There is a more detailed [Ring guide](doc/With-Ring.md) too. See also [differences](doc/Differences-to-existing-formatters.md) to ring-middleware-format & ring-json.
+There is a more detailed [Ring guide](doc/With-Ring.md) too, and a guide for [HTTP clients](doc/With-HTTP-clients.md). See also [differences](doc/Differences-to-existing-formatters.md) to ring-middleware-format & ring-json.
 
 ### Reitit
 
