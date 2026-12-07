@@ -28,7 +28,7 @@ verify behavior and demonstrate differences.
 
 * Does not recreate a `:body` stream after consuming the body
 * Multiple `wrap-format` (or `wrap-request`) middleware can be used in the same mw stack, only first one is effective, rest are no-op
-* By default, encodes only collections (or responses with `Content-Type` header set)
+* By default, encodes only collections (or responses with `:muuntaja/encode` set), and not responses that already have a `Content-Type` header
   * this can be changed by setting the`[:http :encode-response-body?]` option to `(constantly true)`
 * Does not set the `Content-Length` header (which is done by the ring-adapters)
 * `:yaml-in-html` / `text/html` is not supported, roll you own formats if you need these

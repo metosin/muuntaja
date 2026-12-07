@@ -138,6 +138,21 @@
        :request request}
       e)))
 
+(defn- get-content-type-header
+  "Returns the Content-Type header value of the response, or nil.
+  Header names are case-insensitive, so after the common \"Content-Type\",
+  looks for any casing (e.g. \"content-type\")."
+  [response]
+  (let [headers (:headers response)]
+    (if-some [v (get headers "Content-Type")]
+      v
+      (reduce-kv
+        (fn [_ k v]
+          (if (and (some? v) (string? k) (.equalsIgnoreCase ^String k "Content-Type"))
+            (reduced v)))
+        nil
+        headers))))
+
 (defn- fail-on-response-decode-exception [m
                                           ^Exception e
                                           ^FormatAndCharset response-format-and-charset
@@ -153,7 +168,7 @@
       e)))
 
 (defn- fail-on-response-decode [m response]
-  (let [content-type (-> response :headers (get "Content-Type"))]
+  (let [content-type (get-content-type-header response)]
     (throw
       (ex-info
         (if content-type
@@ -429,8 +444,8 @@
                                           (catch Exception e
                                             (fail-on-request-decode-exception m e req-fc res-fc request))))))
              -encode-response? (fn [request response]
-                                 (and (or (not (contains? (:headers response) "Content-Type"))
-                                          (:muuntaja/encode response))
+                                 (and (or (:muuntaja/encode response)
+                                          (not (get-content-type-header response)))
                                       (encode-response-body? request response)))
              -resolve-response-charset (fn [_ request]
                                          (or (if-let [ct (some-> request :muuntaja/response :charset)]
@@ -447,7 +462,7 @@
                                 (as-> response $
                                       (dissoc $ :muuntaja/content-type)
                                       (update $ :body encoder charset)
-                                      (if-not (get (:headers $) "Content-Type")
+                                      (if-not (and (:muuntaja/encode $) (get-content-type-header $))
                                         (set-content-type $ (content-type format charset))
                                         $)))]
          ^{:type ::muuntaja}
@@ -502,7 +517,7 @@
                        (assoc $ :body-params body)
                        $))))
            (-decode-response-body [this response]
-             (if-let [res-fc (-> response :headers (get "Content-Type") -negotiate-content-type)]
+             (if-let [res-fc (some-> (get-content-type-header response) -negotiate-content-type)]
                (if-let [decode (decoder this (:format res-fc))]
                  (try
                    (decode (:body response) (:charset res-fc))
