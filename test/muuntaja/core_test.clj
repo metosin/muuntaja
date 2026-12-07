@@ -457,6 +457,40 @@
         (testing ":compatibility-mode is passed to clojure-msgpack"
           (is (= 0xda (str-header (encode return {:compatibility-mode true})))))))))
 
+(deftest edn-readers-test
+  ;; Stand-in for a tagged literal reader that some dependency on the
+  ;; classpath registers via data_readers.clj (e.g. Datomic's #db/fn).
+  (binding [*data-readers* (assoc *data-readers* 'muuntaja.test/inc inc)]
+    (testing "data readers from the classpath are not enabled by default"
+      (let [e (try
+                (m/decode (m/create) "application/edn" "{:value #muuntaja.test/inc 41}")
+                nil
+                (catch Exception e e))]
+        (is (= :muuntaja/decode (:type (ex-data e))))
+        (is (re-find #"No reader function for tag muuntaja.test/inc"
+                     (str (ex-message (ex-cause e)))))))
+
+    (testing "clojure.edn built-in tagged literals still work"
+      (is (= {:inst #inst "2020-01-01" :uuid #uuid "f81d4fae-7dec-11d0-a765-00a0c91e6bf6"}
+             (m/decode (m/create) "application/edn"
+                       "{:inst #inst \"2020-01-01\" :uuid #uuid \"f81d4fae-7dec-11d0-a765-00a0c91e6bf6\"}"))))
+
+    (testing "readers can be enabled explicitly"
+      (is (= {:value 42}
+             (m/decode
+               (m/create
+                 (assoc-in m/default-options
+                           [:formats "application/edn" :decoder-opts]
+                           {:readers {'muuntaja.test/inc inc}}))
+               "application/edn" "{:value #muuntaja.test/inc 41}")))
+      (is (= {:value 42}
+             (m/decode
+               (m/create
+                 (assoc-in m/default-options
+                           [:formats "application/edn" :decoder-opts]
+                           {:readers *data-readers*}))
+               "application/edn" "{:value #muuntaja.test/inc 41}"))))))
+
 (deftest slurp-test
   (let [file (io/file "dev-resources/json10b.json")
         expected (slurp file)]

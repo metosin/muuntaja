@@ -2,6 +2,22 @@
 
 **[compare](https://github.com/metosin/muuntaja/compare/0.6.12...master)**
 
+* **BREAKING (security)**: The EDN decoder no longer enables the data readers
+  from the classpath (`*data-readers*`, i.e. every `data_readers.clj{c}` in
+  your dependencies) by default. Request bodies come from clients, and some
+  readers can run code (e.g. Datomic's `#db/fn`). Only the tagged literals
+  built into `clojure.edn` (`#inst`, `#uuid`) are read by default. To keep the
+  old behaviour, enable readers explicitly, preferably only the ones you need.
+  [#149](https://github.com/metosin/muuntaja/issues/149) For example:
+
+```clj
+(m/create
+  (assoc-in m/default-options
+            [:formats "application/edn" :decoder-opts]
+            {:readers {'my/tag my-tag-fn}}))
+            ;; or, the old default: {:readers *data-readers*}
+```
+
 * Fixes
   - Fix request charset parsing when Content-Type has other parameters: `multipart/form-data; charset=ISO-8859-1; boundary=…` threw "Can't negotiate on request charset" and `…; boundary=…; charset=ISO-8859-1` ignored the charset, thanks to [Zzull](https://github.com/Zzull) [#147](https://github.com/metosin/muuntaja/pull/147)
   - Content-Type charset can be quoted (`charset="utf-8"`), an empty charset uses the default charset, and whitespace around the media type is trimmed
