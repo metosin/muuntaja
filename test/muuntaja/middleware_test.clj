@@ -2,7 +2,8 @@
   (:require [clojure.test :refer :all]
             [muuntaja.core :as m]
             [muuntaja.middleware :as middleware]
-            [muuntaja.core])
+            [muuntaja.core]
+            [ring.middleware.content-type :refer [wrap-content-type]])
   (:import (java.util Date)))
 
 (defn echo [request]
@@ -279,6 +280,20 @@
       (let [respond (promise), raise (promise)]
         ((->mw (->handler :decode)) {} respond raise)
         (is (= 400 (:status @respond)))))))
+
+(deftest ring-wrap-content-type-test
+  ;; https://github.com/metosin/muuntaja/issues/96
+  (let [handler (constantly {:status 200, :body {:ping "pong"}})
+        request {:uri "/api/ping", :headers {"accept" "application/json"}}]
+    (testing "wrap-format inside wrap-content-type encodes the body"
+      (let [response ((-> handler middleware/wrap-format wrap-content-type) request)]
+        (is (= "application/json; charset=utf-8" (get-in response [:headers "Content-Type"])))
+        (is (= "{\"ping\":\"pong\"}" (slurp (:body response))))))
+    ;; pins the limitation documented in doc/With-Ring.md
+    (testing "wrap-format outside wrap-content-type doesn't encode the body"
+      (let [response ((-> handler wrap-content-type middleware/wrap-format) request)]
+        (is (= "application/octet-stream" (get-in response [:headers "Content-Type"])))
+        (is (= {:ping "pong"} (:body response)))))))
 
 (deftest async-normal
   (let [m (m/create)
