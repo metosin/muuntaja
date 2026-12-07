@@ -9,6 +9,7 @@
   - Response `Content-Type` header is now looked up case-insensitively [#99](https://github.com/metosin/muuntaja/issues/99)
     - A response with e.g. a `"content-type"` header is no longer encoded, like one with `"Content-Type"`. Previously its body was encoded and a second `"Content-Type"` header was added. Set `:muuntaja/encode true` on the response to keep encoding it.
     - `decode-response-body` also reads e.g. a `"content-type"` header.
+    - A `Content-Type` header with a `nil` value counts as missing, so the response is encoded and the header set. Previously the body was left unencoded.
 * Document how to enable Jackson features for JSON, [#95](https://github.com/metosin/muuntaja/issues/95)
   ([Configuration](doc/Configuration.md#enabling-jackson-features))
 * Update deps:

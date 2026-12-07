@@ -510,6 +510,11 @@
         (is (= "application/json; charset=utf-8" (get-in response [:headers "Content-Type"])))
         (is (= "{\"kikka\":42}" (slurp (:body response))))))
 
+    (testing "a Content-Type header with a nil value counts as missing, so the response is encoded"
+      (let [response (encode {:status 200, :headers {"Content-Type" nil}, :body {:kikka 42}})]
+        (is (= "application/json; charset=utf-8" (get-in response [:headers "Content-Type"])))
+        (is (= "{\"kikka\":42}" (slurp (:body response))))))
+
     (testing "with :muuntaja/encode, an existing Content-Type header is kept, regardless of the header name case"
       (doseq [header ["Content-Type" "content-type"]]
         (testing header
