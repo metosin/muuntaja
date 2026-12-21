@@ -38,6 +38,8 @@
 [clj-commons/clj-yaml "1.0.30"] is available but we use "1.0.29"
 ```
 
+* `muuntaja-form` and `muuntaja-charred` no longer pull in an old `org.clojure/clojure` through ring-codec and charred, like `muuntaja-msgpack`: use your own Clojure version
+
 ## 0.6.12 (2026-08-31)
 
 * Drop support for Java 8 (Java 11 required now)

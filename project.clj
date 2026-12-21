@@ -6,10 +6,10 @@
   :license {:name "Eclipse Public License"
             :url "http://www.eclipse.org/legal/epl-v20.html"}
   :managed-dependencies [[metosin/muuntaja "0.6.12"]
-                         [ring/ring-codec "1.3.0"]
+                         [ring/ring-codec "1.3.0" :exclusions [org.clojure/clojure]]
                          [metosin/jsonista "1.1.0"]
                          [com.cognitect/transit-clj "1.2.372"]
-                         [com.cnuernber/charred "1.050"]
+                         [com.cnuernber/charred "1.050" :exclusions [org.clojure/clojure]]
                          [cheshire "6.2.1"]
                          [clj-commons/clj-yaml "1.0.30"]
                          [clojure-msgpack "1.2.1" :exclusions [org.clojure/clojure]]]
