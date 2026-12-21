@@ -30,6 +30,7 @@
 * Document how to enable Jackson features for JSON, [#95](https://github.com/metosin/muuntaja/issues/95)
   ([Configuration](doc/Configuration.md#enabling-jackson-features))
 * Update deps (jsonista 1.1.0 brings Jackson 2.23.1):
+  - jsonista 1.1.0: a `JavaTimeModule` given in the JSON format's `:modules` now replaces the default one instead of being registered next to it, see its [CHANGELOG](https://github.com/metosin/jsonista/blob/master/CHANGELOG.md#110-2026-12-21)
 
 ```
 [metosin/jsonista "1.1.0"] is available but we use "1.0.1"
@@ -39,7 +40,6 @@
 [clj-commons/clj-yaml "1.0.30"] is available but we use "1.0.29"
 ```
 
-  - jsonista 1.1.0: a `JavaTimeModule` given in the JSON format's `:modules` now replaces the default one instead of being registered next to it, see its [CHANGELOG](https://github.com/metosin/jsonista/blob/master/CHANGELOG.md#110-2026-12-21)
 * `muuntaja-form` and `muuntaja-charred` no longer pull in an old `org.clojure/clojure` (1.9.0 through ring-codec, 1.11.1 through charred, both affected by [GHSA-vr64-r9qj-h27f](https://github.com/advisories/GHSA-vr64-r9qj-h27f)), like `muuntaja-msgpack`: use your own Clojure version
 
 ## 0.6.12 (2026-08-31)
