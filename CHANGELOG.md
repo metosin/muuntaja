@@ -28,12 +28,12 @@
     - A `Content-Type` header with a `nil` value counts as missing, so the response is encoded and the header set. Previously the body was left unencoded.
 * Document how to enable Jackson features for JSON, [#95](https://github.com/metosin/muuntaja/issues/95)
   ([Configuration](doc/Configuration.md#enabling-jackson-features))
-* Update deps:
+* Update deps (jsonista 1.1.0 brings Jackson 2.23.1):
 
 ```
-[metosin/jsonista "1.0.2"] is available but we use "1.0.1"
+[metosin/jsonista "1.1.0"] is available but we use "1.0.1"
 [com.cognitect/transit-clj "1.2.372"] is available but we use "1.1.363"
-[com.cnuernber/charred "1.044"] is available but we use "1.042"
+[com.cnuernber/charred "1.050"] is available but we use "1.042"
 [cheshire "6.2.1"] is available but we use "6.2.0"
 [clj-commons/clj-yaml "1.0.30"] is available but we use "1.0.29"
 ```
