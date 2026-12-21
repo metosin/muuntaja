@@ -10,7 +10,7 @@
             [muuntaja.format.transit :as transit-format]
             [clojure.set :as set])
   (:import (java.nio.charset Charset)
-           (java.io EOFException IOException Writer ByteArrayInputStream)))
+           (java.io EOFException IOException Writer ByteArrayInputStream InputStream PushbackInputStream)))
 
 (defprotocol Muuntaja
   (encoder [this format])
@@ -138,20 +138,25 @@
        :request request}
       e)))
 
+(defn- get-header
+  "Returns the value of the header `header-name` in `headers`, or nil.
+  Header names are case-insensitive, so after an exact match, looks for
+  any casing (e.g. \"content-type\" for \"Content-Type\"). A header
+  with a nil value counts as missing."
+  [headers ^String header-name]
+  (if-some [v (get headers header-name)]
+    v
+    (reduce-kv
+      (fn [_ k v]
+        (if (and (some? v) (string? k) (.equalsIgnoreCase ^String k header-name))
+          (reduced v)))
+      nil
+      headers)))
+
 (defn- get-content-type-header
-  "Returns the Content-Type header value of the response, or nil.
-  Header names are case-insensitive, so after the common \"Content-Type\",
-  looks for any casing (e.g. \"content-type\")."
+  "Returns the Content-Type header value of the response, or nil."
   [response]
-  (let [headers (:headers response)]
-    (if-some [v (get headers "Content-Type")]
-      v
-      (reduce-kv
-        (fn [_ k v]
-          (if (and (some? v) (string? k) (.equalsIgnoreCase ^String k "Content-Type"))
-            (reduced v)))
-        nil
-        headers))))
+  (get-header (:headers response) "Content-Type"))
 
 (defn- fail-on-response-decode-exception [m
                                           ^Exception e
@@ -177,6 +182,26 @@
         {:type :muuntaja/decode
          :default-format (default-format m)
          :response response}))))
+
+(defn- non-empty-body
+  "Returns nil if `body` is nil or has no content, else a body with the
+  same content. An InputStream is read to see if it is empty: it is closed
+  if it is. Otherwise the same stream is returned, reset to its start, or if
+  it doesn't support mark/reset, a stream that still has all of its bytes."
+  [body]
+  (cond
+    (nil? body) nil
+    (string? body) (if-not (.isEmpty ^String body) body)
+    (bytes? body) (if-not (zero? (alength ^bytes body)) body)
+    (instance? InputStream body) (let [^InputStream body body
+                                       mark? (.markSupported body)
+                                       ^InputStream in (if mark? (doto body (.mark 1)) (PushbackInputStream. body))
+                                       b (.read in)]
+                                   (cond
+                                     (neg? b) (.close in)
+                                     mark? (doto in (.reset))
+                                     :else (doto ^PushbackInputStream in (.unread b))))
+    :else body))
 
 (defn- fail-on-request-charset-negotiation [m]
   (throw
@@ -517,14 +542,18 @@
                        (assoc $ :body-params body)
                        $))))
            (-decode-response-body [this response]
-             (if-let [res-fc (some-> (get-content-type-header response) -negotiate-content-type)]
-               (if-let [decode (decoder this (:format res-fc))]
-                 (try
-                   (decode (:body response) (:charset res-fc))
-                   (catch Exception e
-                     (fail-on-response-decode-exception m e res-fc response)))
+             (if-let [content-type (get-content-type-header response)]
+               (if-let [res-fc (-negotiate-content-type content-type)]
+                 (if-let [decode (decoder this (:format res-fc))]
+                   (try
+                     (decode (:body response) (:charset res-fc))
+                     (catch Exception e
+                       (fail-on-response-decode-exception m e res-fc response)))
+                   (fail-on-response-decode m response))
                  (fail-on-response-decode m response))
-               (fail-on-response-decode m response)))))))))
+               ;; no Content-Type: nothing to decode if there is no body
+               (if-some [body (non-empty-body (:body response))]
+                 (fail-on-response-decode m (assoc response :body body)))))))))))
 
 (def instance "the default instance" (create))
 
@@ -560,11 +589,73 @@
 
 (defn decode-response-body
   "Decode response :body using the format defined by \"Content-Type\" header.
-  Returns Clojure Data or throws."
+  Returns Clojure Data or throws. Returns nil if the response has no
+  Content-Type and its body is nil or empty (e.g. a 204 response).
+
+  Without a Content-Type, a body InputStream is read to see if it is empty.
+  If the stream doesn't support mark/reset, it has lost its first byte when
+  this throws: use the body in the `ex-data` :response instead."
   ([response]
    (-decode-response-body instance response))
   ([m response]
    (-decode-response-body m response)))
+
+;;
+;; HTTP clients
+;;
+
+(defn- accept-header [m]
+  (let [default (default-format m)
+        decodes (decodes m)
+        others (->> m (options) :formats (map first) (filter decodes) (remove #{default}))]
+    (not-empty
+      (str/join ", " (concat (if (decodes default) [default])
+                             (map #(str % ";q=0.9") others))))))
+
+(defn- remove-header [headers ^String header-name]
+  (reduce-kv
+    (fn [acc k _]
+      (if (and (string? k) (.equalsIgnoreCase ^String k header-name))
+        (dissoc acc k)
+        acc))
+    headers
+    headers))
+
+(defn format-client-request
+  "Prepares a request map for an HTTP client (clj-http, hato, http-kit,
+  babashka/http-client etc.):
+
+  - encodes the :body (Clojure data) into `format` (default: the default
+    format) as a byte array, and sets the \"content-type\" header (with
+    charset), replacing a Content-Type header with a string name in any
+    case. A nil :body is not encoded and gets no content-type.
+  - sets the \"accept\" header to the formats the Muuntaja instance can
+    decode, the default format first, unless the request has an Accept
+    header with a string name in any case.
+
+  Use `decode-response-body` to decode the response."
+  ([request]
+   (format-client-request instance request))
+  ([m request]
+   (format-client-request m request (default-format m)))
+  ([m request format]
+   (let [charset (default-charset m)
+         accept (if-not (get-header (:headers request) "accept")
+                  (accept-header m))]
+     (cond-> request
+       (some? (:body request))
+       (-> (update :body (fn [body]
+                           (let [encoder (or (encoder m format)
+                                             (util/throw! m format "encoder not found for"))
+                                 encoded (encoder body charset)]
+                             (if (bytes? encoded)
+                               encoded
+                               (.readAllBytes ^InputStream (protocols/into-input-stream encoded))))))
+           (update :headers remove-header "content-type")
+           (assoc-in [:headers "content-type"] (content-type format charset)))
+
+       accept
+       (assoc-in [:headers "accept"] accept)))))
 
 ;;
 ;; options

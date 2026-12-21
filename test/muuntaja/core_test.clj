@@ -572,3 +572,131 @@
             #"Unknown response Content-Type: application/kikka"
             (m/decode-response-body m {:headers {"content-type" "application/kikka"}
                                        :body "kikka"}))))))
+
+(deftest decode-response-body-without-content-type-test
+  (testing "nil or empty body without a Content-Type decodes to nil, #101"
+    (doseq [headers [nil {} {"X-Kikka" "kukka"} {"Content-Type" nil}]
+            body [nil "" (byte-array 0) (io/input-stream (byte-array 0))]]
+      (testing (pr-str headers body)
+        (is (nil? (m/decode-response-body m {:status 204, :headers headers, :body body}))))))
+
+  (testing "a body without a Content-Type still throws"
+    (doseq [body ["{\"kikka\":42}"
+                  (.getBytes "{\"kikka\":42}" "utf-8")
+                  (io/input-stream (.getBytes "{\"kikka\":42}" "utf-8"))]]
+      (testing (type body)
+        (let [e (try
+                  (m/decode-response-body m {:status 200, :headers {}, :body body})
+                  nil
+                  (catch Exception e e))]
+          (is (= "No Content-Type found" (ex-message e)))
+          (is (= :muuntaja/decode (:type (ex-data e))))
+          (testing "the body in the error still has all its content"
+            (is (= "{\"kikka\":42}" (m/slurp (-> e ex-data :response :body)))))))))
+
+  (testing "a body stream that supports mark/reset is left at its start"
+    (let [body (io/input-stream (.getBytes "{\"kikka\":42}" "utf-8"))]
+      (is (.markSupported body))
+      (is (thrown? Exception (m/decode-response-body m {:headers {}, :body body})))
+      (is (= "{\"kikka\":42}" (m/slurp body)))))
+
+  (testing "a body stream without mark/reset still has all its content in the error"
+    (let [body (proxy [java.io.FilterInputStream] [(io/input-stream (.getBytes "{\"kikka\":42}" "utf-8"))]
+                 (markSupported [] false))
+          e (try
+              (m/decode-response-body m {:headers {}, :body body})
+              nil
+              (catch Exception e e))]
+      (is (not (.markSupported body)))
+      (is (= "{\"kikka\":42}" (m/slurp (-> e ex-data :response :body))))))
+  (testing "an empty body stream without mark/reset decodes to nil"
+    (let [body (proxy [java.io.FilterInputStream] [(io/input-stream (byte-array 0))]
+                 (markSupported [] false))]
+      (is (nil? (m/decode-response-body m {:headers {}, :body body}))))))
+
+(deftest format-client-request-test
+  (let [m (m/create)
+        accept "application/json, application/edn;q=0.9, application/transit+json;q=0.9, application/transit+msgpack;q=0.9"]
+
+    (testing "encodes the body with the default format and sets content-type and accept, #101"
+      (let [request (m/format-client-request m {:method :post, :url "http://localhost", :body {:kikka 42}})]
+        (is (= {:method :post
+                :url "http://localhost"
+                :headers {"content-type" "application/json; charset=utf-8"
+                          "accept" accept}}
+               (dissoc request :body)))
+        (is (bytes? (:body request)))
+        (is (= "{\"kikka\":42}" (m/slurp (:body request))))))
+
+    (testing "the default instance"
+      (is (= "{\"kikka\":42}" (m/slurp (:body (m/format-client-request {:body {:kikka 42}}))))))
+
+    (testing "encodes the body with the given format"
+      (let [request (m/format-client-request m {:body {:kikka 42}} "application/edn")]
+        (is (= "application/edn; charset=utf-8" (get-in request [:headers "content-type"])))
+        (is (= "{:kikka 42}" (m/slurp (:body request))))))
+
+    (testing "round-trips via decode-response-body for all formats"
+      (doseq [format ["application/json" "application/edn" "application/transit+json" "application/transit+msgpack"]
+              data [{:kikka 42} [1 2 3] "kikka" false]]
+        (testing (pr-str format data)
+          (let [{:keys [headers body]} (m/format-client-request m {:body data} format)]
+            (is (= data (m/decode-response-body m {:headers {"Content-Type" (get headers "content-type")}
+                                                   :body body})))))))
+
+    (testing "nil body is not encoded and gets no content-type"
+      (is (= {:method :get, :headers {"accept" accept}}
+             (m/format-client-request m {:method :get})))
+      (is (= {:body nil, :headers {"accept" accept}}
+             (m/format-client-request m {:body nil}))))
+
+    (testing "a Content-Type header in any case is replaced"
+      (doseq [header ["Content-Type" "content-type" "CONTENT-TYPE"]]
+        (testing header
+          (is (= {"content-type" "application/json; charset=utf-8"
+                  "accept" accept
+                  "X-Kikka" "kukka"}
+                 (:headers (m/format-client-request m {:headers {header "text/plain", "X-Kikka" "kukka"}
+                                                       :body {:kikka 42}})))))))
+
+    (testing "an Accept header in any case is kept"
+      (doseq [header ["Accept" "accept"]]
+        (testing header
+          (is (= {header "application/edn"
+                  "content-type" "application/json; charset=utf-8"}
+                 (:headers (m/format-client-request m {:headers {header "application/edn"}
+                                                       :body {:kikka 42}})))))))
+
+    (testing "the body is a byte array with any :return"
+      (doseq [return [:input-stream :bytes :output-stream]]
+        (testing return
+          (let [m (m/create (assoc m/default-options :return return))
+                body (:body (m/format-client-request m {:body {:kikka 42}}))]
+            (is (bytes? body))
+            (is (= "{\"kikka\":42}" (String. ^bytes body "utf-8")))))))
+
+    (testing "accept lists the decodable formats, the default format first"
+      (is (= "application/edn, application/json;q=0.9"
+             (get-in (m/format-client-request
+                       (m/create (-> m/default-options
+                                     (m/select-formats ["application/json" "application/edn"])
+                                     (assoc :default-format "application/edn")))
+                       {})
+                     [:headers "accept"]))))
+
+    (testing "no accept header if the instance decodes nothing"
+      (let [m (m/create (-> m/default-options
+                            (m/select-formats ["application/json"])
+                            (update-in [:formats "application/json"] dissoc :decoder)))]
+        (is (= {"content-type" "application/json; charset=utf-8"}
+               (:headers (m/format-client-request m {:body {:kikka 42}}))))))
+
+    (testing "the encoder is needed only for a body"
+      (is (= {:headers {"accept" accept}}
+             (m/format-client-request m {} "application/kikka"))))
+
+    (testing "unknown format throws"
+      (is (thrown-with-msg?
+            Exception
+            #"encoder not found for \"application/kikka\""
+            (m/format-client-request m {:body {:kikka 42}} "application/kikka"))))))
