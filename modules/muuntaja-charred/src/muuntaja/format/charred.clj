@@ -23,7 +23,7 @@
     (reify
       core/EncodeToBytes
       (encode-to-bytes [_ data charset]
-        (let [output-stream (ByteArrayOutputStream.)
+        (let [output-stream (ByteArrayOutputStream. 1024)
               output        (OutputStreamWriter. output-stream ^String charset)]
           (with-open [^JSONWriter writer (json-writer-fn output)]
             (.writeObject writer data))
