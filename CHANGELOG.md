@@ -30,11 +30,11 @@
   - `muuntaja-charred` no longer needs commons-io on the classpath: it failed to load with `ClassNotFoundException: org.apache.commons.io.output.ByteArrayOutputStream` unless another dependency (e.g. ring-core) brought commons-io in
 * Document how to enable Jackson features for JSON, [#95](https://github.com/metosin/muuntaja/issues/95)
   ([Configuration](doc/Configuration.md#enabling-jackson-features))
-* Update deps (jsonista 1.1.0 brings Jackson 2.23.1):
+* Update deps (jsonista 1.1.1 brings Jackson 2.23.1):
   - jsonista 1.1.0: a `JavaTimeModule` given in the JSON format's `:modules` now replaces the default one instead of being registered next to it, see its [CHANGELOG](https://github.com/metosin/jsonista/blob/master/CHANGELOG.md#110-2026-12-21)
 
 ```
-[metosin/jsonista "1.1.0"] is available but we use "1.0.1"
+[metosin/jsonista "1.1.1"] is available but we use "1.0.1"
 [com.cognitect/transit-clj "1.2.372"] is available but we use "1.1.363"
 [com.cnuernber/charred "1.050"] is available but we use "1.042"
 [cheshire "6.2.1"] is available but we use "6.2.0"
