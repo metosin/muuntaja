@@ -1,4 +1,4 @@
-(defproject metosin/muuntaja-form "0.6.12"
+(defproject metosin/muuntaja-form "0.7.0"
   :description "application/x-www-form-urlencoded format for Muuntaja"
   :url "https://github.com/metosin/muuntaja"
   :license {:name "Eclipse Public License"

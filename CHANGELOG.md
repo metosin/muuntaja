@@ -1,6 +1,8 @@
 ## Unreleased
 
-**[compare](https://github.com/metosin/muuntaja/compare/0.6.12...master)**
+**[compare](https://github.com/metosin/muuntaja/compare/0.7.0...master)**
+
+## 0.7.0 (2026-12-21)
 
 * **BREAKING (security)**: The EDN decoder no longer enables the data readers
   from the classpath (`*data-readers*`, i.e. every `data_readers.clj{c}` in
