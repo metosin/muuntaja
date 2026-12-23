@@ -1,6 +1,8 @@
 ## Unreleased
 
-**[compare](https://github.com/metosin/muuntaja/compare/0.6.12...master)**
+**[compare](https://github.com/metosin/muuntaja/compare/0.7.0...master)**
+
+## 0.7.0 (2026-12-21)
 
 * **BREAKING (security)**: The EDN decoder no longer enables the data readers
   from the classpath (`*data-readers*`, i.e. every `data_readers.clj{c}` in
@@ -18,27 +20,29 @@
             ;; or, the old default: {:readers *data-readers*}
 ```
 
+* Behaviour changes
+  - The response `Content-Type` header is now looked up case-insensitively [#99](https://github.com/metosin/muuntaja/issues/99)
+    - A response with e.g. a `"content-type"` header is no longer encoded, like one with `"Content-Type"`. Previously its body was encoded and a second `"Content-Type"` header was added. Set `:muuntaja/encode true` on the response to keep encoding it.
+    - `decode-response-body` also reads e.g. a `"content-type"` header.
+    - A `Content-Type` header with a `nil` value counts as missing, so the response is encoded and the header set. Previously the body was left unencoded.
 * Fixes
   - Fix request charset parsing when Content-Type has other parameters: `multipart/form-data; charset=ISO-8859-1; boundary=…` threw "Can't negotiate on request charset" and `…; boundary=…; charset=ISO-8859-1` ignored the charset, thanks to [Zzull](https://github.com/Zzull) [#147](https://github.com/metosin/muuntaja/pull/147)
   - Content-Type charset can be quoted (`charset="utf-8"`), an empty charset uses the default charset, and whitespace around the media type is trimmed
   - `muuntaja-msgpack`: the encoder now passes its options (`:opts` and `:encoder-opts`, e.g. `{:compatibility-mode true}`) to clojure-msgpack; they were ignored before
-  - Response `Content-Type` header is now looked up case-insensitively [#99](https://github.com/metosin/muuntaja/issues/99)
-    - A response with e.g. a `"content-type"` header is no longer encoded, like one with `"Content-Type"`. Previously its body was encoded and a second `"Content-Type"` header was added. Set `:muuntaja/encode true` on the response to keep encoding it.
-    - `decode-response-body` also reads e.g. a `"content-type"` header.
-    - A `Content-Type` header with a `nil` value counts as missing, so the response is encoded and the header set. Previously the body was left unencoded.
+  - `muuntaja-charred` no longer needs commons-io on the classpath: it failed to load with `ClassNotFoundException: org.apache.commons.io.output.ByteArrayOutputStream` unless another dependency (e.g. ring-core) brought commons-io in
 * Document how to enable Jackson features for JSON, [#95](https://github.com/metosin/muuntaja/issues/95)
   ([Configuration](doc/Configuration.md#enabling-jackson-features))
-* Update deps (jsonista 1.1.0 brings Jackson 2.23.1):
+* Update deps (jsonista 1.1.1 brings Jackson 2.23.1):
+  - jsonista 1.1.0: a `JavaTimeModule` given in the JSON format's `:modules` now replaces the default one instead of being registered next to it, see its [CHANGELOG](https://github.com/metosin/jsonista/blob/master/CHANGELOG.md#110-2026-12-21)
 
 ```
-[metosin/jsonista "1.1.0"] is available but we use "1.0.1"
+[metosin/jsonista "1.1.1"] is available but we use "1.0.1"
 [com.cognitect/transit-clj "1.2.372"] is available but we use "1.1.363"
 [com.cnuernber/charred "1.050"] is available but we use "1.042"
 [cheshire "6.2.1"] is available but we use "6.2.0"
 [clj-commons/clj-yaml "1.0.30"] is available but we use "1.0.29"
 ```
 
-  - jsonista 1.1.0: a `JavaTimeModule` given in the JSON format's `:modules` now replaces the default one instead of being registered next to it, see its [CHANGELOG](https://github.com/metosin/jsonista/blob/master/CHANGELOG.md#110-2026-12-21)
 * `muuntaja-form` and `muuntaja-charred` no longer pull in an old `org.clojure/clojure` (1.9.0 through ring-codec, 1.11.1 through charred, both affected by [GHSA-vr64-r9qj-h27f](https://github.com/advisories/GHSA-vr64-r9qj-h27f)), like `muuntaja-msgpack`: use your own Clojure version
 
 ## 0.6.12 (2026-08-31)

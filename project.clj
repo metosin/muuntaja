@@ -1,13 +1,13 @@
-(defproject muuntaja-dev "0.6.12"
+(defproject muuntaja-dev "0.7.0"
   ;; See modules/muuntaja/project.clj for actual project.clj used when releasing.
   ;; This project.clj is just for local development.
   :description "Clojure library for format encoding, decoding and content-negotiation"
   :url "https://github.com/metosin/muuntaja"
   :license {:name "Eclipse Public License"
             :url "http://www.eclipse.org/legal/epl-v20.html"}
-  :managed-dependencies [[metosin/muuntaja "0.6.12"]
+  :managed-dependencies [[metosin/muuntaja "0.7.0"]
                          [ring/ring-codec "1.3.0" :exclusions [org.clojure/clojure]]
-                         [metosin/jsonista "1.1.0"]
+                         [metosin/jsonista "1.1.1"]
                          [com.cognitect/transit-clj "1.2.372"]
                          [com.cnuernber/charred "1.050" :exclusions [org.clojure/clojure]]
                          [cheshire "6.2.1"]
@@ -41,7 +41,7 @@
                                   [ring-middleware-format "0.7.5"]
                                   [ring-transit "0.1.6"]
                                   [ring/ring-json "0.5.1"]
-                                  [metosin/jsonista "1.1.0"]
+                                  [metosin/jsonista "1.1.1"]
 
                                   ;; correct jackson
                                   [com.fasterxml.jackson.core/jackson-databind "2.23.1"]

@@ -5,8 +5,7 @@
     [muuntaja.format.core :as core])
   (:import
     [charred JSONReader JSONWriter]
-    [java.io InputStream InputStreamReader OutputStream OutputStreamWriter]
-    [org.apache.commons.io.output ByteArrayOutputStream]))
+    [java.io ByteArrayOutputStream InputStream InputStreamReader OutputStream OutputStreamWriter]))
 
 (defn decoder [options]
   (let [json-reader-fn (charred/json-reader-fn options)]
@@ -24,7 +23,7 @@
     (reify
       core/EncodeToBytes
       (encode-to-bytes [_ data charset]
-        (let [output-stream (ByteArrayOutputStream.)
+        (let [output-stream (ByteArrayOutputStream. 1024)
               output        (OutputStreamWriter. output-stream ^String charset)]
           (with-open [^JSONWriter writer (json-writer-fn output)]
             (.writeObject writer data))
