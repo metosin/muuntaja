@@ -2,7 +2,9 @@
 
 **[compare](https://github.com/metosin/muuntaja/compare/0.7.0...master)**
 
-## 0.7.0 (2026-12-21)
+## 0.7.0 (2026-12-23)
+
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.12...0.7.0)**
 
 * **BREAKING (security)**: The EDN decoder no longer enables the data readers
   from the classpath (`*data-readers*`, i.e. every `data_readers.clj{c}` in
@@ -47,6 +49,8 @@
 
 ## 0.6.12 (2026-08-31)
 
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.11...0.6.12)**
+
 * Drop support for Java 8 (Java 11 required now)
 * Update deps:
 
@@ -59,6 +63,8 @@
 ```
 
 ## 0.6.11 (2025-01-09)
+
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.10...0.6.11)**
 
 * Fixes
   - Avoid output (like println or logging) interfering with edn output, thanks to [nvlass](https://github.com/nvlass) [#131](https://github.com/metosin/muuntaja/pull/131)
@@ -76,6 +82,8 @@
 
 ## 0.6.10 (2024-03-15)
 
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.9...0.6.10)**
+
 * Update deps:
 
 ```clj
@@ -92,7 +100,11 @@
 
 ## 0.6.9 BROKEN, DO NOT USE
 
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.8...0.6.9)**
+
 ## 0.6.8 (2021-02-04)
+
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.7...0.6.8)**
 
 * Update deps:
 
@@ -103,6 +115,8 @@
 ```
 
 ## 0.6.7
+
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.6...0.6.7)**
 
 * new module `muuntaja-form` to handle `application/x-www-form-urlencoded` using [ring-codec](https://github.com/ring-clojure/ring-codec) by [Mathieu Lirzin](https://github.com/metosin/muuntaja/pull/110)
 
@@ -123,13 +137,13 @@
 
 ## 0.6.6 (2019-11-07)
 
-**[compare](https://github.com/metosin/muuntaja/compare/0.6.5...master)**
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.5...0.6.6)**
 
 * Fix handler chaining when `nil` is returned from handler.
 
 ## 0.6.5 (2019-10-07)
 
-**[compare](https://github.com/metosin/muuntaja/compare/0.6.4...master)**
+**[compare](https://github.com/metosin/muuntaja/compare/0.6.4...0.6.5)**
 
 * Update deps:
 
