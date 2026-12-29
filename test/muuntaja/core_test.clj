@@ -10,6 +10,7 @@
             [muuntaja.format.charred :as charred-format]
             [jsonista.core :as j]
             [clojure.java.io :as io]
+            [muuntaja.parse :as parse]
             [muuntaja.protocols :as protocols]
             [muuntaja.util :as util])
   (:import (java.nio.charset Charset)
@@ -361,26 +362,27 @@
             (negotiate "application/json; boundary=x; charset=kikka"))))))
 
 (deftest content-type-cache-boundary-churn-test
-  (let [calls (atom 0)
-        v     #'muuntaja.core/-negotiate-content-type
-        orig  @v]
-    (with-redefs-fn {v (fn [& args] (swap! calls inc) (apply orig args))}
-      (fn []
-        (let [m (m/create)
-              negotiate (fn [ct]
-                          (-> (m/negotiate-request-response m {:headers {"content-type" ct}})
-                              (m/get-request-format-and-charset)
-                              (select-keys [:format :charset])))]
-          (is (= {:format "application/json" :charset "utf-8"}
-                 (negotiate "application/json")))
-          (dotimes [i 1100]
-            (negotiate (str "multipart/form-data; boundary=----boundary" i)))
-          (is (= {:format "application/json" :charset "utf-8"}
-                 (negotiate "application/json")))
-          (is (= {:format nil :charset "utf-8"}
-                 (negotiate "multipart/form-data; boundary=----boundary9999")))
-          ;; unique boundary params must not create unique cache entries
-          (is (< @calls 10) (str "expected few cache misses, got " @calls)))))))
+  (let [parsed (atom [])
+        parse-content-type parse/parse-content-type]
+    (with-redefs [parse/parse-content-type (fn [s]
+                                             (swap! parsed conj s)
+                                             (parse-content-type s))]
+      (let [m (m/create)
+            negotiate (fn [content-type]
+                        (-> (m/negotiate-request-response m {:headers {"content-type" content-type}})
+                            (m/get-request-format-and-charset)
+                            (select-keys [:format :charset])))]
+        (is (= {:format "application/json", :charset "utf-8"}
+               (negotiate "application/json")))
+        ;; more than the cache size
+        (dotimes [i 1100]
+          (negotiate (str "multipart/form-data; boundary=----boundary" i)))
+        (is (= {:format "application/json", :charset "utf-8"}
+               (negotiate "application/json")))
+        (is (= {:format nil, :charset "utf-8"}
+               (negotiate "multipart/form-data; boundary=----boundary9999")))
+        (testing "unique boundaries don't evict other content-types from the cache"
+          (is (= 1 (count (filter #{"application/json"} @parsed)))))))))
 
 (deftest form-data
   (testing "basic form encoding"
