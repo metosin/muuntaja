@@ -430,10 +430,14 @@
              -negotiate-accept-charset (parse/fast-memoize 1000 (partial -negotiate-accept-charset m))
              -parse-accept (parse/fast-memoize 1000 parse/parse-accept)
              -negotiate-accept (parse/fast-memoize 1000 (partial -negotiate-accept m -parse-accept))
-             -negotiate-content-type* (parse/fast-memoize 1000 (partial -negotiate-content-type m))
-             -negotiate-content-type (fn [s]
+             -negotiate-parsed-content-type (parse/fast-memoize 1000 (partial -negotiate-content-type m))
+             -negotiate-raw-content-type (parse/fast-memoize 1000 (comp -negotiate-parsed-content-type parse/parse-content-type))
+             ;; multipart boundaries are unique per request, so bypass the raw-string cache
+             -negotiate-content-type (fn [^String s]
                                        (when s
-                                         (-negotiate-content-type* (parse/parse-content-type s))))
+                                         (if (.contains s "boundary=")
+                                           (-negotiate-parsed-content-type (parse/parse-content-type s))
+                                           (-negotiate-raw-content-type s))))
              -decode-request-body? (fn [request]
                                      (and (not (:body-params request))
                                           (decode-request-body? request)))
