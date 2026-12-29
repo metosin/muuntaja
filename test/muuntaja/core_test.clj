@@ -360,6 +360,28 @@
             Exception #"Can't negotiate on request charset"
             (negotiate "application/json; boundary=x; charset=kikka"))))))
 
+(deftest content-type-cache-boundary-churn-test
+  (let [calls (atom 0)
+        v     #'muuntaja.core/-negotiate-content-type
+        orig  @v]
+    (with-redefs-fn {v (fn [& args] (swap! calls inc) (apply orig args))}
+      (fn []
+        (let [m (m/create)
+              negotiate (fn [ct]
+                          (-> (m/negotiate-request-response m {:headers {"content-type" ct}})
+                              (m/get-request-format-and-charset)
+                              (select-keys [:format :charset])))]
+          (is (= {:format "application/json" :charset "utf-8"}
+                 (negotiate "application/json")))
+          (dotimes [i 1100]
+            (negotiate (str "multipart/form-data; boundary=----boundary" i)))
+          (is (= {:format "application/json" :charset "utf-8"}
+                 (negotiate "application/json")))
+          (is (= {:format nil :charset "utf-8"}
+                 (negotiate "multipart/form-data; boundary=----boundary9999")))
+          ;; unique boundary params must not create unique cache entries
+          (is (< @calls 10) (str "expected few cache misses, got " @calls)))))))
+
 (deftest form-data
   (testing "basic form encoding"
     (let [data {:kikka 42, :childs ['not "so" "nested"]}
