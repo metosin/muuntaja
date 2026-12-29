@@ -30,7 +30,7 @@
 ;; Parse content-type
 ;;
 
-(defn- unquote-value [^String s]
+(defn- unquote-value ^String [^String s]
   (if (and (> (.length s) 1) (.startsWith s "\"") (.endsWith s "\""))
     (.substring s 1 (dec (.length s)))
     s))

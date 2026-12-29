@@ -230,28 +230,26 @@
 ;; Memoizable negotiation functions
 ;;
 
-(defn- -negotiate-content-type [m s]
+(defn- -negotiate-content-type [m [content-type-raw charset-raw]]
   (let [consumes (decodes m)
         matchers (matchers m)
         default-charset (default-charset m)
         charsets (charsets m)]
-    (if s
-      (let [[content-type-raw charset-raw] (parse/parse-content-type s)]
-        (->FormatAndCharset
-          (if content-type-raw
-            (or (consumes content-type-raw)
-                (some
-                  (fn [[name r]]
-                    (if (and r (re-find r content-type-raw)) name))
-                  matchers)))
-          (or
-            ;; if a provided charset was valid
-            (and charset-raw charsets (charsets charset-raw) charset-raw)
-            ;; only set default if none were set
-            (and (not charset-raw) default-charset)
-            ;; negotiation failed
-            (fail-on-request-charset-negotiation m))
-          content-type-raw)))))
+    (->FormatAndCharset
+      (if content-type-raw
+        (or (consumes content-type-raw)
+            (some
+              (fn [[name r]]
+                (if (and r (re-find r content-type-raw)) name))
+              matchers)))
+      (or
+        ;; if a provided charset was valid
+        (and charset-raw charsets (charsets charset-raw) charset-raw)
+        ;; only set default if none were set
+        (and (not charset-raw) default-charset)
+        ;; negotiation failed
+        (fail-on-request-charset-negotiation m))
+      content-type-raw)))
 
 (defn- -negotiate-accept [m parse s]
   (let [produces (encodes m)
@@ -432,7 +430,14 @@
              -negotiate-accept-charset (parse/fast-memoize 1000 (partial -negotiate-accept-charset m))
              -parse-accept (parse/fast-memoize 1000 parse/parse-accept)
              -negotiate-accept (parse/fast-memoize 1000 (partial -negotiate-accept m -parse-accept))
-             -negotiate-content-type (parse/fast-memoize 1000 (partial -negotiate-content-type m))
+             -negotiate-parsed-content-type (parse/fast-memoize 1000 (partial -negotiate-content-type m))
+             -negotiate-raw-content-type (parse/fast-memoize 1000 (comp -negotiate-parsed-content-type parse/parse-content-type))
+             ;; multipart boundaries are unique per request, so bypass the raw-string cache
+             -negotiate-content-type (fn [^String s]
+                                       (when s
+                                         (if (.contains s "boundary=")
+                                           (-negotiate-parsed-content-type (parse/parse-content-type s))
+                                           (-negotiate-raw-content-type s))))
              -decode-request-body? (fn [request]
                                      (and (not (:body-params request))
                                           (decode-request-body? request)))
