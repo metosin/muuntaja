@@ -40,6 +40,10 @@
   e.g. \"boundary=x; charset=utf-8\". Parameters can be in any order and
   the value can be quoted. Empty charset is treated as missing."
   [^String s]
+  ;; Results are usually cached, but headers with a (unique) multipart boundary
+  ;; are parsed on every request. Scanning the string with .indexOf instead of
+  ;; the regex split would be faster (~0.3µs vs ~0.9µs per multipart header),
+  ;; but likely harder to read.
   (some (fn [^String param]
           (let [param (.trim param)]
             (when (.startsWith param "charset=")

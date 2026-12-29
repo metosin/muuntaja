@@ -2,6 +2,9 @@
 
 **[compare](https://github.com/metosin/muuntaja/compare/0.7.0...master)**
 
+* Fixes
+  - Multipart requests no longer churn the request Content-Type cache: each unique `boundary` added a cache entry, and once the cache filled up, all entries were cleared, including common ones like `application/json`, thanks to [arminazimi](https://github.com/arminazimi) [#168](https://github.com/metosin/muuntaja/pull/168)
+
 ## 0.7.0 (2026-12-23)
 
 **[compare](https://github.com/metosin/muuntaja/compare/0.6.12...0.7.0)**
